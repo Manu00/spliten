@@ -1,10 +1,13 @@
-import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import adapter from '@sveltejs/adapter-auto';
+import { sveltePreprocess } from 'svelte-preprocess'
 
-/** @type {import("@sveltejs/vite-plugin-svelte").SvelteConfig} */
-export default {
-  // Consult https://svelte.dev/docs#compile-time-svelte-preprocess
-  // for more information about preprocessors
-  preprocess: vitePreprocess(),
-  kit: { adapter: adapter() }
-}
+const config = {
+  kit: {
+    adapter: adapter(),
+  },
+  preprocess: sveltePreprocess({
+    postcss: true,
+  })
+};
+
+export default config;

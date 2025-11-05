@@ -1,0 +1,4 @@
+frontend/dist
+frontend/.svelte-kit
+
+backend/data.db

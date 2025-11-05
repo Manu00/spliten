@@ -2,6 +2,7 @@
   "compilerOptions": {
     "paths": {
       "$lib/*": ["./src/lib/*"]
-    }
+    },
+    "verbatimModuleSyntax": true
   }
 }
