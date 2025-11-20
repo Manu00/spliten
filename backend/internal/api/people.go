@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"spliten/internal/db"
 	"spliten/internal/models"
-
 	"github.com/gin-gonic/gin"
 )
 

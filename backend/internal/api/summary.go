@@ -26,6 +26,8 @@ type Transfer struct {
 }
 
 func getSummary(c *gin.Context) {
+	groupID := c.Query("group_id")
+	cycleID := c.Query("cycle_id")
 	cycle := c.Query("cycle")
 	fromStr := c.Query("from")
 	toStr := c.Query("to")
@@ -34,6 +36,18 @@ func getSummary(c *gin.Context) {
 	var from, to time.Time
 
 	switch {
+	case cycleID != "":
+		var groupCycle models.GroupCycle
+		if err := db.DB.First(&groupCycle, cycleID).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "cycle not found"})
+			return
+		}
+		from = groupCycle.StartDate
+		to = groupCycle.EndDate
+	case groupID != "" && (fromStr != "" && toStr != ""):
+		from, _ = time.Parse("2006-01-02", fromStr)
+		to, _ = time.Parse("2006-01-02", toStr)
+		to = to.Add(24*time.Hour - time.Nanosecond)
 	case fromStr != "" && toStr != "":
 		from, _ = time.Parse("2006-01-02", fromStr)
 		to, _ = time.Parse("2006-01-02", toStr)
@@ -57,9 +71,16 @@ func getSummary(c *gin.Context) {
 	}
 
 	var expenses []models.Expense
-	db.DB.Preload("PaidBy").Preload("Participants").
-		Where("date BETWEEN ? AND ?", from, to).
-		Find(&expenses)
+	query := db.DB.Preload("PaidBy").
+		Preload("Participants").
+		Preload("ParticipantDetails").
+		Where("date BETWEEN ? AND ?", from, to)
+
+	if groupID != "" {
+		query = query.Where("group_id = ?", groupID)
+	}
+	
+	query.Find(&expenses)
 
 	net := map[uint]int64{}
 	var people []models.Person
@@ -69,14 +90,22 @@ func getSummary(c *gin.Context) {
 	}
 
 	for _, e := range expenses {
-		n := int64(len(e.Participants))
-		if n == 0 { continue }
-		share := e.AmountCents / n
-		for _, pt := range e.Participants {
-			if pt.ID == e.PaidByID {
-				net[pt.ID] += e.AmountCents - share
+		if len(e.ParticipantDetails) == 0 { continue }
+		
+		// Calculate total shares
+		totalShares := int64(0)
+		for _, pd := range e.ParticipantDetails {
+			totalShares += int64(pd.ShareRatio)
+		}
+		if totalShares == 0 { continue }
+
+		// Calculate each participant's share based on their ratio
+		for _, pd := range e.ParticipantDetails {
+			share := (e.AmountCents * int64(pd.ShareRatio)) / totalShares
+			if pd.PersonID == e.PaidByID {
+				net[pd.PersonID] += e.AmountCents - share
 			} else {
-				net[pt.ID] -= share
+				net[pd.PersonID] -= share
 			}
 		}
 	}

@@ -1,18 +1,18 @@
 package db
 
 import (
-	"log"
+    "log"
 
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
+    "gorm.io/driver/sqlite"
+    "gorm.io/gorm"
 )
 
 var DB *gorm.DB
 
 func Init() {
-	var err error
-	DB, err = gorm.Open(sqlite.Open("data.db"), &gorm.Config{})
-	if err != nil {
-		log.Fatalf("Failed to connect to DB: %v", err)
-	}
+    var err error
+    DB, err = gorm.Open(sqlite.Open("data.db"), &gorm.Config{})
+    if err != nil {
+        log.Fatalf("Failed to connect to DB: %v", err)
+    }
 }
